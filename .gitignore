@@ -5,3 +5,8 @@ node_modules/
 target/
 *.tsbuildinfo
 .jest_cache
+
+# Secrets - never commit
+.env
+.env.*
+!.env.example
