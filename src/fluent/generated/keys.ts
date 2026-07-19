@@ -181,6 +181,90 @@ declare global {
                         table: 'sys_security_acl'
                         id: '37a1ea4621174d5da7cb4adee68f85eb'
                     }
+                    dp_approval_rejection_justification: {
+                        table: 'sys_data_policy2'
+                        id: '2261bc5a53e34fb883ec7fe49d9e115f'
+                    }
+                    dp_approval_rejection_justification_comments_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: 'f7b144e8006a4f21b3419d03b642086e'
+                    }
+                    dp_change_emergency_governance: {
+                        table: 'sys_data_policy2'
+                        id: '3d1d97e4cfb1406bb24b8f88d5dfb890'
+                    }
+                    dp_change_emergency_governance_cab_required_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: '8da33f5efaf34dbe9ab04a5ac7757d42'
+                    }
+                    dp_change_emergency_governance_risk_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: 'fedce6987ebb441c9837c91cbd756f9b'
+                    }
+                    dp_change_planning_required: {
+                        table: 'sys_data_policy2'
+                        id: 'dcb394ac856c41faa69ae31adb88253c'
+                    }
+                    dp_change_planning_required_backout_plan_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: 'd8e539da59ef432dbf8d7cc85a21c6b4'
+                    }
+                    dp_change_planning_required_impact_assessment_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: 'a52a6c0e829a4e01b58fafb5d500f566'
+                    }
+                    dp_change_planning_required_implementation_plan_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: '32e6283b4cc14247854d3699e1042b75'
+                    }
+                    dp_employee_terminated_lockdown: {
+                        table: 'sys_data_policy2'
+                        id: '2be5fc739b244b01a7a03eafb33ff41c'
+                    }
+                    dp_employee_terminated_lockdown_department_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: '024176fa2bcc4890ab55d303a734cff7'
+                    }
+                    dp_employee_terminated_lockdown_manager_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: '14614fbaced344e891a6d098266ea30a'
+                    }
+                    dp_incident_closed_protection: {
+                        table: 'sys_data_policy2'
+                        id: 'bedacd8ca7a742a58d3d1b25ab47fd45'
+                    }
+                    dp_incident_closed_protection_resolution_code_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: '3db9ce856fd74c46a8fc9b7ddaf89c69'
+                    }
+                    dp_incident_closed_protection_resolution_notes_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: '2ffeb1dbf3e34cf2b92a5152b4b1c34b'
+                    }
+                    dp_incident_closed_protection_resolved_by_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: 'f1af02bca6f246959e796ed653bfa31d'
+                    }
+                    dp_incident_resolution_required: {
+                        table: 'sys_data_policy2'
+                        id: '85aa86e30c2344768625ecff9fdf6d2f'
+                    }
+                    dp_incident_resolution_required_resolution_code_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: '3df1ec460637410f8b1ada9040b47985'
+                    }
+                    dp_incident_resolution_required_resolution_notes_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: '067b83ec3a04435b85464bf3f92128bd'
+                    }
+                    dp_svc_req_delivery_required: {
+                        table: 'sys_data_policy2'
+                        id: '84a9768289ef4af8934bbbcf38f76b97'
+                    }
+                    dp_svc_req_delivery_required_delivery_address_rule: {
+                        table: 'sys_data_policy_rule'
+                        id: '1f0499a7f0ce437ca5d27cbfd463dceb'
+                    }
                     employee_create: {
                         table: 'sys_security_acl'
                         id: 'e6a2d08ee6414e6f98473dda9b1935c0'
@@ -492,6 +576,34 @@ declare global {
                     trigger_svc_req_created: {
                         table: 'sys_hub_trigger_instance_v2'
                         id: '19ab58cca30847c08fc2c3214577c604'
+                    }
+                    uc_admins: {
+                        table: 'user_criteria'
+                        id: '31b2549a22f145daacf43c637d3ac9d0'
+                    }
+                    uc_approvers: {
+                        table: 'user_criteria'
+                        id: '67f147c852294d86a0eba0c2cfc925c4'
+                    }
+                    uc_catalog_admins: {
+                        table: 'user_criteria'
+                        id: 'c4c8d661a0a749cbad87fa805c09796d'
+                    }
+                    uc_itil_users: {
+                        table: 'user_criteria'
+                        id: '19999de0c03f447f8f4cbca5c27ae13e'
+                    }
+                    uc_knowledge_admins: {
+                        table: 'user_criteria'
+                        id: 'b4f92b88642b4b80a3494b9dfa0670f3'
+                    }
+                    uc_managers: {
+                        table: 'user_criteria'
+                        id: '80337e384b894c21a9fbe628ec59d08a'
+                    }
+                    uc_readonly: {
+                        table: 'user_criteria'
+                        id: '37e5ffe57329427696240037859311e8'
                     }
                 }
                 composite: [
