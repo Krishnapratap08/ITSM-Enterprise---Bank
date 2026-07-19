@@ -1,0 +1,6 @@
+{
+  "scope": "x_1980074_enterpri",
+  "scopeId": "d0448eef838a071078a216dfeeaad315",
+  "name": "Enterprise ITSM & Service Catalog for Banking",
+  "tsconfigPath": "./src/server/tsconfig.json"
+}
