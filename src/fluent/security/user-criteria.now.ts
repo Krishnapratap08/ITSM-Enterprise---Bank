@@ -29,7 +29,7 @@ export const ucItilUsers = Record({
     data: {
         name: 'ITIL Users',
         active: true,
-        role: itil_user,
+        role: [itil_user],
     },
 });
 
@@ -39,7 +39,7 @@ export const ucCatalogAdmins = Record({
     data: {
         name: 'Catalog Administrators',
         active: true,
-        role: catalog_admin,
+        role: [catalog_admin],
     },
 });
 
@@ -49,7 +49,7 @@ export const ucApprovers = Record({
     data: {
         name: 'Approvers',
         active: true,
-        role: approver,
+        role: [approver],
     },
 });
 
@@ -59,7 +59,7 @@ export const ucKnowledgeAdmins = Record({
     data: {
         name: 'Knowledge Administrators',
         active: true,
-        role: knowledge_admin,
+        role: [knowledge_admin],
     },
 });
 
@@ -69,7 +69,7 @@ export const ucManagers = Record({
     data: {
         name: 'Managers',
         active: true,
-        role: manager,
+        role: [manager],
     },
 });
 
@@ -79,7 +79,7 @@ export const ucReadonly = Record({
     data: {
         name: 'Read-Only Users',
         active: true,
-        role: readonly,
+        role: [readonly],
     },
 });
 
@@ -89,6 +89,6 @@ export const ucAdmins = Record({
     data: {
         name: 'Application Administrators',
         active: true,
-        role: admin,
+        role: [admin],
     },
 });
