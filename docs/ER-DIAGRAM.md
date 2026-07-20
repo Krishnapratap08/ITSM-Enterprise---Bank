@@ -165,18 +165,24 @@ than glossing over:
    numbers or, better, a proper many-to-many relationship table
    (`problem_m2m_incident`). Flagged in `docs/FUTURE_IMPROVEMENTS.md`.
 
-## Known architectural gap: `assignment_group`
+## Architectural note: `assignment_group` bridged by name-matching
 
 `x_1980074_enterpri_asgn_grp` (the custom Assignment Group table, with its
-own `manager`, `type`, and `escalation_group` fields) is **not** wired to
-the `assignment_group` field that `incident`/`problem`/`change`/
-`service_request` inherit from the base `task` table — that inherited field
-still references the native `sys_user_group` table. Today, the custom
-Assignment Group table is only actually referenced by
-`CatalogItem.fulfillment_group`.
+own `manager`, `type`, and `escalation_group` fields) is still **not** a
+direct foreign key of the `assignment_group` field that `incident`/
+`problem`/`change`/`service_request` inherit from `task` — that inherited
+field still references the native `sys_user_group` table, and there's no
+way to change what table a reference field points to without breaking
+compatibility with native group-aware platform features.
 
-This is a deliberate architecture-first decision (build the domain table
-and its ACLs/roles now; decide the integration approach in Phase 2), not an
-oversight — but it must be resolved before `IncidentProcessor
-.assignToGroup()` is implemented. See `docs/FUTURE_IMPROVEMENTS.md` for the
-two resolution options.
+This is now bridged at runtime rather than left as an open gap:
+`ITSMUtils.resolveNativeGroupSysId()` resolves a
+`x_1980074_enterpri_asgn_grp` sys_id to the `sys_user_group` record with
+the matching `name`, and every routing method
+(`IncidentProcessor.assignToGroup()`/`.escalateIncident()`,
+`CatalogFulfillment.createFulfillmentTask()`, the category-based default in
+`set-incident-defaults.ts`) goes through it. **This requires group names to
+stay in sync between the two tables** — if a `x_1980074_enterpri_asgn_grp`
+record has no `sys_user_group` counterpart with the same name, the resolver
+logs a warning and the caller no-ops rather than silently assigning
+nothing. See `docs/FUTURE_IMPROVEMENTS.md` for the full rationale.

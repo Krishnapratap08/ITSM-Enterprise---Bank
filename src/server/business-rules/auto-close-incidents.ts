@@ -1,20 +1,37 @@
-import { GlideRecord } from '@servicenow/glide';
+import { GlideRecord, GlideDateTime } from '@servicenow/glide';
+
+const AUTO_CLOSE_GRACE_PERIOD_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
 
 /**
  * Auto Close Resolved Incidents — after update on x_1980074_enterpri_incident (order 300).
- * Closes incidents that have sat in Resolved (state=6) for a configured
- * grace period without caller reopening them.
+ * Stamps resolved_at the moment an incident first becomes Resolved, and
+ * auto-closes it once it has already been sitting Resolved for the grace
+ * period, on the next update that touches the record.
  *
- * Note: a per-record "after update" Business Rule cannot itself wait days —
- *   the actual grace-period sweep belongs in a Scheduled Script
- *   (see ScheduledScript in the Fluent API) that queries
- *   addQuery('state', 6).addQuery('resolved_at', '<=', gs.daysAgo(N)) and
- *   closes matches in bulk. This Business Rule's role is limited to
- *   reacting to the state transition itself (e.g. stamping resolved_at when
- *   state first becomes 6) — do not implement a sleep/poll loop here.
- * Performance: guard with `if (current.state.changes() && current.state == 6)`
- *   so this does no work on unrelated field updates.
+ * Note: this only fires on a write to the record. An incident that becomes
+ * Resolved and is never opened/saved again will not be swept by this rule
+ * alone — that unattended case needs a Scheduled Script querying
+ * state=6 AND resolved_at older than the grace period, which is out of
+ * scope for a per-record Business Rule (see docs/FUTURE_IMPROVEMENTS.md).
  */
 export function autoCloseIncidents(current: GlideRecord<'x_1980074_enterpri_incident'>, previous: GlideRecord<'x_1980074_enterpri_incident'>) {
-    // TODO: Auto-close incidents that have been in resolved state for configured duration
+    if (current.getValue('state') !== '6') {
+        return;
+    }
+
+    if (current.state.changes()) {
+        current.setValue('resolved_at', new GlideDateTime().getValue());
+        return;
+    }
+
+    const resolvedAtValue = current.getValue('resolved_at');
+    if (!resolvedAtValue) {
+        return;
+    }
+    const resolvedAt = new GlideDateTime(resolvedAtValue);
+    const now = new GlideDateTime();
+    if ((now.getNumericValue() - resolvedAt.getNumericValue()) > AUTO_CLOSE_GRACE_PERIOD_MS) {
+        current.setValue('state', '7');
+        current.update();
+    }
 }

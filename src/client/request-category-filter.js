@@ -1,13 +1,17 @@
 /**
  * Service Request Category Filter — onChange on x_1980074_enterpri_svc_req, field: catalog_item.
- * Filters/adjusts dependent fields based on the selected catalog item's category.
- *
- * Performance: if filtering requires server data (e.g. category-specific
- *   delivery options), use a reference qualifier on the dependent field
- *   instead of a GlideAjax round-trip where possible — reference qualifiers
- *   are evaluated without an extra client/server call.
+ * Reacts to the selected catalog item locally (field values already present
+ * on the form via the reference field's display fields) rather than making
+ * a GlideAjax round trip.
  */
 function onChange(control, oldValue, newValue, isLoading) {
-    if (isLoading) return;
-    /* TODO: Filter available catalog items based on selected category */
+    if (isLoading || !newValue) return;
+
+    g_form.setMandatory('delivery_address', true);
+
+    g_form.getReference('catalog_item', function(catalogItem) {
+        if (catalogItem && catalogItem.delivery_time) {
+            g_form.showFieldMsg('catalog_item', 'Estimated delivery: ' + catalogItem.delivery_time.getDisplayValue() + ' day(s).', 'info');
+        }
+    });
 }

@@ -205,17 +205,60 @@ a real reference, so resolving `document_id` against the correct table is
 explicitly the responsibility of `ApprovalEngine` (see its header
 comments), not something the schema enforces for you.
 
-**Q: Your Script Includes are all stubs. Isn't that just an incomplete
-project?**
-No — and be firm on this distinction: incomplete means "started and ran out
-of time/understanding." This is scoped: the architecture (schema, security,
-navigation) is complete and independently verifiable (`docs/TEST_PLAN.md`
-sections 1-9 all pass against real, deployed behavior today), and every
-stub has the intended implementation, security consideration, and
-performance pattern documented in its header comment — Phase 2 is
-"implement against a spec," not "figure out what this should do." If
-pushed further: "I'd rather show you a security model I can defend in
-detail than a pile of half-tested business logic."
+**Q: Walk me through one piece of business logic end to end.**
+Good one to have ready cold: incident resolution. `IncidentProcessor
+.resolveIncident(sysId, resolutionCode, resolutionNotes)` first validates
+`resolutionCode` against the table's actual choice list before writing
+anything (never trust caller input verbatim), then sets `resolution_code`,
+`resolution_notes`, `resolved_by = gs.getUserID()`, `resolved_at`, and
+`state = '6'` in one `update()`. That single write has to satisfy
+`dp_incident_resolution_required` (the Data Policy requiring those exact
+fields be non-empty at `state=6`) — so the Script Include and the Data
+Policy are two independent layers agreeing on the same contract, and if
+someone bypassed the Script Include and hand-wrote a GlideRecord update
+with a blank `resolution_notes`, the Data Policy would still block it.
+
+**Q: `Approval.document_id` is a string, and the schema has no dedicated
+fulfillment-task table — how did the logic handle that?**
+Two different calls, both intentional. `ApprovalEngine
+._updateServiceRequestApprovalStatus()` resolves `document_id` against
+`x_1980074_enterpri_svc_req` specifically — Service Request is the only
+table with an `approval_status` field to roll an outcome up to, so it's a
+no-op (not an error) for other `request_type` values, by design.
+`CatalogFulfillment` never spawns a child task record — it tracks progress
+directly on the Service Request's own `state`/`work_notes`, since adding a
+new table for task-level granularity wasn't justified by anything in scope
+yet. Both are documented as scope decisions in
+`docs/FUTURE_IMPROVEMENTS.md`, not silently glossed over.
+
+**Q: How did you resolve the `assignment_group` gap you flagged earlier?**
+`ITSMUtils.resolveNativeGroupSysId()` — it takes the custom Assignment
+Group's sys_id, looks up its `name`, and finds the `sys_user_group` with
+the same name. Every routing method goes through it rather than each
+reimplementing the lookup. The tradeoff, stated plainly if asked: it
+requires group names to stay in sync between the two tables, and if no
+match exists it logs a warning and no-ops rather than silently assigning
+nothing — a deliberate "fail loud, not silent" choice. It's a pragmatic
+bridge, not a schema redesign, because changing what table a reference
+field points to isn't something you do with live data without a migration
+plan.
+
+**Q: Why does `NotificationHelper` check the Notification Registry table
+before sending?**
+Because otherwise that table would just be inert configuration nobody
+reads — `x_1980074_enterpri_notif.active` is a genuine kill switch: every
+send method calls a private `_isEventEnabled(eventType)` first, and if a
+matching registry entry exists and is inactive, the send is skipped. An
+event type with no registry entry at all still sends — the registry is
+opt-out, not opt-in, so an unconfigured event type doesn't silently go dark.
+
+**Q: Are your Script Includes tested?**
+Honestly: build-verified, not runtime-tested. `npm run build` type-checks
+every file against the real `@servicenow/glide` SDK types (catches
+wrong field names, wrong method signatures, bad generics), but nothing has
+been exercised against a live PDI yet — see `docs/TEST_PLAN.md` Section 11
+for the specific test cases, explicitly marked unrun. That's an honest
+answer an interviewer will respect more than claiming full coverage.
 
 **Q: Why does Employee Management require `manager` role to write, but
 Incident Management only requires `itil_user`?**

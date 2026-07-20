@@ -1,9 +1,10 @@
 /**
  * ApprovalEngine
- * Multi-level approval workflow logic for x_1980074_enterpri_approval,
- * consumed by service requests and change requests. Designed to support a
- * sequential (level 1, 2, 3...) approval chain per document rather than a
- * single flat approval record.
+ * Multi-level, sequential approval workflow logic for
+ * x_1980074_enterpri_approval, consumed by service requests and change
+ * requests. document_id is a string (not a true reference — an approval can
+ * point at more than one target table depending on request_type; see
+ * docs/ER-DIAGRAM.md).
  *
  * accessibleFrom: package_private (see script-includes.now.ts) — server-only.
  */
@@ -13,74 +14,177 @@ ApprovalEngine.prototype = {
     },
 
     /**
-     * Create an approval record for a document.
-     * @param {string} recordSysId - sys_id of the document being approved (change/svc_req/etc.)
+     * Create the next approval level for a document.
+     * @param {string} recordSysId - sys_id of the document being approved
      * @param {string} approverSysId - sys_id of sys_user
-     * @param {string} approvalType - matches request_type choice (incident/problem/change/service_request/general)
-     * @returns {string} sys_id of the created approval record
-     *
-     * Security: only callers holding the approval_create ACL role
-     *   (approver/manager, see acls.now.ts) should reach this method —
-     *   enforce that at the calling Business Rule/Flow, not by trusting the
-     *   caller here.
+     * @param {string} approvalType - request_type choice (incident/problem/change/service_request/general)
+     * @returns {string} sys_id of the created approval record, or '' on failure
      */
     createApproval: function(recordSysId, approverSysId, approvalType) {
-        // TODO: Implement approval creation
+        if (!recordSysId || !approverSysId || !approvalType) {
+            return '';
+        }
+        var existing = new GlideAggregate('x_1980074_enterpri_approval');
+        existing.addAggregate('COUNT');
+        existing.addQuery('document_id', recordSysId);
+        existing.query();
+        var level = 1;
+        if (existing.next()) {
+            level = (parseInt(existing.getAggregate('COUNT'), 10) || 0) + 1;
+        }
+
+        var gr = new GlideRecord('x_1980074_enterpri_approval');
+        gr.initialize();
+        gr.setValue('document_id', recordSysId);
+        gr.setValue('approver', approverSysId);
+        gr.setValue('request_type', approvalType);
+        gr.setValue('status', 'pending');
+        gr.setValue('level', level);
+        var dueDate = new GlideDateTime();
+        dueDate.addDaysLocalTime(3);
+        gr.setValue('due_date', dueDate.getValue());
+        return gr.insert() ? gr.getUniqueValue() : '';
     },
 
     /**
-     * Process an approver's response (approve/reject) on a pending approval.
+     * Process an approver's response and, if this was the deciding level,
+     * roll the outcome up to the parent Service Request's approval_status.
      * @param {string} approvalSysId
      * @param {string} response - 'approved' | 'rejected'
-     *
-     * Note: a 'rejected' response requires `comments` to be populated —
-     *   enforced server-side by dp_approval_rejection_justification
-     *   (data-policies.now.ts); do not duplicate that validation here.
-     * Performance: when this approval is the last pending level for a
-     *   document, update the parent record's approval_status in the same
-     *   transaction rather than firing a separate async job.
+     * @returns {boolean}
      */
     processApprovalResponse: function(approvalSysId, response) {
-        // TODO: Implement approval response processing
+        if (!approvalSysId || (response !== 'approved' && response !== 'rejected')) {
+            return false;
+        }
+        var gr = new GlideRecord('x_1980074_enterpri_approval');
+        if (!gr.get(approvalSysId)) {
+            return false;
+        }
+        if (gr.getValue('status') !== 'pending') {
+            return false;
+        }
+        gr.setValue('status', response);
+        if (response === 'approved') {
+            gr.setValue('approved_date', new GlideDateTime().getValue());
+        }
+        if (!gr.update()) {
+            return false;
+        }
+
+        var documentId = gr.getValue('document_id');
+
+        if (response === 'rejected') {
+            this.cancelPendingApprovals(documentId);
+            this._updateServiceRequestApprovalStatus(documentId, 'rejected');
+            return true;
+        }
+
+        var remaining = new GlideAggregate('x_1980074_enterpri_approval');
+        remaining.addAggregate('COUNT');
+        remaining.addQuery('document_id', documentId);
+        remaining.addQuery('status', 'pending');
+        remaining.query();
+        var pendingCount = 0;
+        if (remaining.next()) {
+            pendingCount = parseInt(remaining.getAggregate('COUNT'), 10) || 0;
+        }
+        if (pendingCount === 0) {
+            this._updateServiceRequestApprovalStatus(documentId, 'approved');
+        }
+        return true;
+    },
+
+    /**
+     * If the approved/rejected document is a Service Request, roll the
+     * outcome up to its approval_status field. No-op for other request types
+     * since only Service Request currently models an approval_status field.
+     * @private
+     */
+    _updateServiceRequestApprovalStatus: function(documentId, outcome) {
+        var svcReq = new GlideRecord('x_1980074_enterpri_svc_req');
+        if (svcReq.get(documentId)) {
+            svcReq.setValue('approval_status', outcome);
+            svcReq.update();
+        }
     },
 
     /**
      * Retrieve the ordered approval chain (all levels) for a document.
      * @param {string} recordSysId
-     * @returns {Array<Object>} approval records ordered by `level`
-     *
-     * Performance: query x_1980074_enterpri_approval with
-     *   addQuery('document_id', recordSysId), orderBy('level'), and an
-     *   explicit setLimit() — this is a small per-document result set, but
-     *   always cap it defensively rather than assuming cardinality.
+     * @returns {Array<Object>} approval records ordered by level, capped at 50
      */
     getApprovalChain: function(recordSysId) {
-        // TODO: Implement multi-level approval chain retrieval
+        var chain = [];
+        if (!recordSysId) {
+            return chain;
+        }
+        var gr = new GlideRecord('x_1980074_enterpri_approval');
+        gr.addQuery('document_id', recordSysId);
+        gr.orderBy('level');
+        gr.setLimit(50);
+        gr.query();
+        while (gr.next()) {
+            chain.push({
+                sys_id: gr.getUniqueValue(),
+                level: gr.getValue('level'),
+                approver: gr.getValue('approver'),
+                status: gr.getValue('status'),
+                due_date: gr.getValue('due_date')
+            });
+        }
+        return chain;
     },
 
     /**
-     * Escalate an overdue approval (past due_date) to the next approver/manager.
+     * Escalate an overdue pending approval: push the due date out and
+     * reassign to the current approver's manager, if one is on file.
      * @param {string} approvalSysId
-     *
-     * Intended caller: a scheduled job or Flow trigger evaluating
-     *   due_date < gs.nowDateTime() — see SLA Management module for the
-     *   equivalent pattern on incidents.
+     * @returns {boolean}
      */
     escalateApproval: function(approvalSysId) {
-        // TODO: Implement approval escalation
+        if (!approvalSysId) {
+            return false;
+        }
+        var gr = new GlideRecord('x_1980074_enterpri_approval');
+        if (!gr.get(approvalSysId)) {
+            return false;
+        }
+        if (gr.getValue('status') !== 'pending') {
+            return false;
+        }
+
+        var approverSysId = gr.getValue('approver');
+        if (approverSysId) {
+            var approver = new GlideRecord('sys_user');
+            if (approver.get(approverSysId) && approver.getValue('manager')) {
+                gr.setValue('approver', approver.getValue('manager'));
+            }
+        }
+        var newDueDate = new GlideDateTime();
+        newDueDate.addDaysLocalTime(2);
+        gr.setValue('due_date', newDueDate.getValue());
+        var existingComments = gr.getValue('comments');
+        gr.setValue('comments', (existingComments ? existingComments + '\n' : '') + 'Approval escalated after missing its due date.');
+        return gr.update() ? true : false;
     },
 
     /**
-     * Cancel all pending approvals for a document (e.g. document was withdrawn).
+     * Cancel all pending approvals for a document in one bulk update.
      * @param {string} recordSysId
-     *
-     * Performance: use GlideUpdateSet-safe bulk update via GlideRecord with
-     *   addQuery('document_id', recordSysId).addQuery('status', 'pending'),
-     *   updateMultiple() — avoid a query-then-loop-then-update() per record
-     *   when every matched record receives the same field change.
+     * @returns {boolean}
      */
     cancelPendingApprovals: function(recordSysId) {
-        // TODO: Implement pending approval cancellation
+        if (!recordSysId) {
+            return false;
+        }
+        var gr = new GlideRecord('x_1980074_enterpri_approval');
+        gr.addQuery('document_id', recordSysId);
+        gr.addQuery('status', 'pending');
+        gr.query();
+        gr.setValue('status', 'cancelled');
+        gr.updateMultiple();
+        return true;
     },
 
     type: 'ApprovalEngine'

@@ -2,22 +2,22 @@
 
 ## Scope and honesty about what "testing" means right now
 
-There is no business logic deployed yet (every Script Include/Business
-Rule/Client Script is a documented stub — see `docs/ARCHITECTURE.md`). So
-this is **not** a test plan for behavior that doesn't exist. It's a
-verification plan for everything that *is* live and enforced today: the
-data model, the security model (roles, ACLs, Data Policies), navigation,
-and the declarative automation registrations (UI Policies, Flow triggers,
-Email Notification conditions).
+Sections 1-10 verify the architecture layer (data model, security,
+navigation, declarative automation) — that hasn't changed. **Section 11 is
+new**: the 16 Script Includes/Business Rules/Client Scripts now have real
+logic (see `docs/ARCHITECTURE.md`), and `npm run build` type-checks clean,
+but **none of it has been exercised against a live instance** — I don't
+have browser/API access to your PDI, so nothing below has actually been
+run. Treat every test in this document, including Section 11, as unrun
+until you run it yourself.
 
-Run these manually against your own deployed PDI after
-`docs/INSTALLATION.md` — I don't have browser/API access to your instance,
-so none of these have been executed for you. Where a test hits the Table
-API, the `curl` command is ready to paste; where it's a form interaction,
-steps are written for Classic UI (UI16).
+Where a test hits the Table API, the `curl` command is ready to paste;
+where it's a form interaction, steps are written for Classic UI (UI16).
 
-A **Phase 2 Test Plan** section at the bottom tracks what to add once the
-stubs are implemented — don't skip writing those tests just because they
+The one piece of automation still genuinely unimplemented is the 4 Flow
+Designer flows (still log-only) — see `docs/FUTURE_IMPROVEMENTS.md`. A
+**Phase 3 Test Plan** section at the bottom tracks what to add once those
+are wired — don't skip writing those tests just because they
 can't be written yet.
 
 ---
@@ -134,25 +134,56 @@ Policy instead of only UI Policy (see `docs/SECURITY.md`).
 | TC-NEG-02 | Data Policy cannot be skipped by `sysparm_input_display_value` tricks | Repeat TC-DP-02 with `sysparm_input_display_value=true` | Still blocked |
 | TC-NEG-03 | Unauthenticated access | `curl` any Table API endpoint above with no credentials | 401 Unauthorized |
 
+## 11. Business logic (Script Includes & Business Rules) — implemented, unrun
+
+Setup required first: create at least one `sys_user_group` named identically
+to an existing `x_1980074_enterpri_asgn_grp` record (e.g. both "Network
+Support") — routing logic resolves groups by matching name (see
+`docs/FUTURE_IMPROVEMENTS.md`), and will no-op with a `gs.warn()` in the
+system log without a match.
+
+| ID | Test | Steps | Expected result |
+|---|---|---|---|
+| TC-BIZ-01 | Incident defaults applied on insert | Create an incident with only `short_description` and `category=security` set, save | `impact`/`urgency` default to `3`; `priority` computed from the impact/urgency matrix; `state` defaults to `1`; `assignment_group` populated from a `type=security` Assignment Group, if a name-matching `sys_user_group` exists |
+| TC-BIZ-02 | Priority matrix respects explicit input | Create an incident with `impact=1`, `urgency=1` set explicitly, no `priority` | `priority` computed as `1` (top-left of the matrix) |
+| TC-BIZ-03 | Escalation raises severity and reroutes | Call `IncidentProcessor.escalateIncident(sysId)` (background script or future UI Action) on an incident with `impact=2`/`urgency=2` | `impact`/`urgency` drop by one step, `priority` set to `1`, a work note is added; if the current group has an `escalation_group` configured, `assignment_group` updates to the resolved escalation group |
+| TC-BIZ-04 | Resolve rejects an invalid resolution code | Call `IncidentProcessor.resolveIncident(sysId, 'not_a_real_code', 'notes')` | Returns `false`; `gs.warn()` logged; record unchanged |
+| TC-BIZ-05 | Resolve happy path | Call `resolveIncident(sysId, 'solved', 'Fixed via restart')` | `state=6`, `resolved_by`/`resolved_at` set, satisfies `dp_incident_resolution_required` in the same write |
+| TC-BIZ-06 | Reopen clears resolution fields | Call `IncidentProcessor.reopenIncident(sysId, 'Issue recurred')` on a Resolved incident | `state=2`, `resolution_code`/`resolution_notes`/`resolved_at` cleared, work note logged with the reason |
+| TC-BIZ-07 | SLA breach warning fires on priority change | Change an incident's `priority` on a record whose elapsed resolution time already exceeds 80% of the matching SLA's `resolution_time` | `calculate-sla.ts` fires; `NotificationHelper.sendSLABreachWarning` sends an email (check `sys_email`) to `assigned_to`, importance=high |
+| TC-BIZ-08 | SLA breach warning does NOT fire below threshold | Change priority on a fresh incident (elapsed time near zero) | No email sent |
+| TC-BIZ-09 | Change cascade cancels approvals on close | Create a Change with a pending approval (via `ApprovalEngine.createApproval`), then set the Change's `state` to `7` (Closed) | `cascade-change-state.ts` fires; the pending approval's `status` becomes `cancelled` |
+| TC-BIZ-10 | Auto-close stamps resolved_at | Set an incident's `state` to `6` | `resolved_at` populated automatically by `auto-close-incidents.ts` |
+| TC-BIZ-11 | Auto-close closes after grace period | Set `resolved_at` to more than 3 days in the past on a `state=6` incident, then save any other field to trigger the rule again | `state` becomes `7` |
+| TC-BIZ-12 | Approval required derived from catalog item | Create a Service Request against a Catalog Item with `approval_required=true` | `approval_status` set to `pending` by `validate-approval.ts` (before insert) |
+| TC-BIZ-13 | Approval not required | Same, but `approval_required=false` (or no catalog item selected) | `approval_status` set to `not_required` |
+| TC-BIZ-14 | Multi-level approval chain | Call `ApprovalEngine.createApproval()` twice against the same `document_id` | Second record gets `level=2` automatically (count-based increment) |
+| TC-BIZ-15 | Approval response rolls up to Service Request | `processApprovalResponse(approvalSysId, 'approved')` on the only/last pending approval for a Service Request's `document_id` | The Service Request's `approval_status` becomes `approved` |
+| TC-BIZ-16 | Rejected approval cancels the rest and rolls up | `processApprovalResponse(approvalSysId, 'rejected')` with other approvals still pending on the same document | All other pending approvals for that document become `cancelled`; Service Request `approval_status` becomes `rejected` |
+| TC-BIZ-17 | Approval escalation reassigns to manager | Call `ApprovalEngine.escalateApproval(approvalSysId)` where the current approver has a `manager` set on `sys_user` | `approver` updates to the manager, `due_date` extended, `comments` appended (not overwritten) |
+| TC-BIZ-18 | KB version increments on content change | Edit an existing Knowledge Article's `content` field and save | `version` increments by 1 (or initializes to `1` if previously blank) |
+| TC-BIZ-19 | KB version does NOT increment on unrelated edit | Edit only `category` on a Knowledge Article | `version` unchanged |
+| TC-BIZ-20 | Notification Registry gates sends | Set the `incident_updated` entry in `x_1980074_enterpri_notif` to `active=false`, then call `NotificationHelper.sendIncidentNotification()` | Returns `false`, no email sent — confirms the registry is a real switch |
+| TC-BIZ-21 | Client-side change validation blocks submit | On a Change form with `type=emergency`, leave `risk` blank or `cab_required` unchecked, click Submit | `change-validation.js` blocks submission with an in-context error message (same rule as `dp_change_emergency_governance`, enforced twice — client for UX, server for real) |
+| TC-BIZ-22 | Incident onload hides resolution fields on new record | Open the "New Incident" form | `resolution_code`/`resolution_notes`/`resolved_by`/`resolved_at` hidden; `impact`/`urgency` default to `3` in the UI before save |
+| TC-BIZ-23 | Priority change client warning | Set an incident's `priority` to `1` via the form | A warning field message appears next to Priority |
+
 ---
 
-## Phase 2 test plan (add to, don't replace, this document)
+## Phase 3 test plan (add to, don't replace, this document)
 
-Once a stub is implemented, add test cases here in the same table format,
-grouped by file. Minimum coverage per method before considering it "done":
+Once the Flow Designer flows are wired to call real Script Include actions
+(see `docs/FUTURE_IMPROVEMENTS.md`), add test cases here in the same table
+format. Minimum coverage per flow before considering it "done":
 
-- **Happy path** — normal input, expected result
-- **Boundary/empty input** — e.g. `getApprovalChain()` on a document with
-  zero approvals
-- **Security** — confirm the method still respects the ACL of the calling
-  context rather than acting as an unchecked privilege-escalation path
-  (relevant for anything `runAs: 'system'`)
-- **Performance smoke test** — for any method flagged in
-  `docs/PERFORMANCE.md`, confirm the query plan matches the documented
-  pattern (e.g. `getActiveIncidentCount()` should show a `GlideAggregate`
-  in slow-query logs, not a full table scan)
+- **Trigger correctness** — the flow fires only under its intended
+  condition (already partially covered by TC-FLOW-04 in Section 7)
+- **Action correctness** — the flow's action actually produces the
+  expected side effect (e.g. Approval Workflow Flow should result in a real
+  `x_1980074_enterpri_approval` record, not just a log line)
+- **Idempotency** — re-triggering the flow (e.g. a second unrelated update)
+  doesn't create duplicate approvals/notifications
 
-Consider wiring these into ServiceNow's **Automated Test Framework** via
-the Fluent `Test` API once there's real logic to assert against — writing
-ATF tests against a `// TODO` stub would only assert "returns undefined,"
-which isn't worth the maintenance cost yet.
+Consider wiring the Section 11 cases into ServiceNow's **Automated Test
+Framework** via the Fluent `Test` API now that there's real logic to assert
+against — that wasn't worth doing against stubs, but is worth doing now.

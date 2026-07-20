@@ -1,15 +1,17 @@
 /**
  * Priority Change Handler — onChange on x_1980074_enterpri_incident, field: priority.
- * Updates urgency/impact and surfaces a warning for critical priorities.
- *
- * Performance: always check `isLoading` first and return immediately — the
- *   platform fires onChange during form load too, and this guard prevents
- *   redundant work on every form render.
- * Security: this is presentation logic only; the SLA-mandatory-fields rule
- *   for a Resolved incident lives in dp_incident_resolution_required
- *   (data-policies.now.ts), not here.
+ * Surfaces a warning for critical priorities. Does not attempt to derive
+ * priority from urgency/impact here (that direction — impact+urgency ->
+ * priority — is owned server-side by set-incident-defaults.ts on insert and
+ * intentionally left alone on manual priority edits, so a user can override
+ * the computed default without a client script silently fighting them).
  */
 function onChange(control, oldValue, newValue, isLoading) {
-    if (isLoading) return;
-    /* TODO: Handle priority change - update urgency/impact fields, show warnings for critical priorities */
+    if (isLoading || oldValue === newValue) return;
+
+    if (newValue === '1') {
+        g_form.showFieldMsg('priority', 'Critical priority — ensure this incident is actively worked and escalated if unresolved within SLA.', 'warning');
+    } else {
+        g_form.hideFieldMsg('priority', true);
+    }
 }

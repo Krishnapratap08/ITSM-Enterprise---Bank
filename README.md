@@ -6,13 +6,15 @@ model, navigation, and automation scaffolding for a banking-sector ITSM and
 Service Catalog platform: Incident, Problem, Change, Service Request,
 Knowledge, Approval, and SLA management, on **Classic UI (UI16)**.
 
-> **Project status: architecture complete, business logic in progress.**
-> Every table, relationship, role, ACL, User Criteria, Data Policy, menu,
-> form, and automation *registration* is built and deployable. The bodies
-> of the Script Includes, Business Rules, and Client Scripts are documented
-> stubs — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for why that
-> split is deliberate, and [`docs/FUTURE_IMPROVEMENTS.md`](docs/FUTURE_IMPROVEMENTS.md)
-> for what's next.
+> **Project status: architecture and core business logic implemented,
+> build-verified.** Every table, relationship, role, ACL, User Criteria,
+> Data Policy, menu, form, Script Include, Business Rule, Client Script,
+> and UI Policy is built and functional — `npm run build` passes clean type
+> checking against the real ServiceNow SDK types. The 4 Flow Designer flows
+> still only log on trigger (wiring them to call the now-implemented Script
+> Includes is the one remaining piece) — see
+> [`docs/FUTURE_IMPROVEMENTS.md`](docs/FUTURE_IMPROVEMENTS.md) for exactly
+> what's left and why.
 
 ## Why this project exists
 
@@ -39,12 +41,14 @@ for the full specification this was built against.
   justification," "resolution fields lock once an incident is Closed")
   regardless of which interface writes the record. Full breakdown in
   [`docs/SECURITY.md`](docs/SECURITY.md).
-- **Automation scaffolding, fully registered**: 6 Script Includes, 6
-  Business Rules, 4 Client Scripts, 4 UI Policies, 4 Flow Designer flows,
-  and 5 Email Notification templates — every one correctly wired to its
-  table/trigger/field, with implementation-ready guidance written into each
-  stub (purpose, security consideration, and the specific performance
-  pattern to use).
+- **Working automation, not just scaffolding**: 6 Script Includes (incident
+  lifecycle, multi-level approvals, SLA breach calculation, catalog
+  fulfillment, notifications, shared utilities), 6 Business Rules (defaults,
+  SLA-triggered warnings, cascading change state, auto-close, approval
+  gating, KB versioning), and 4 Client Scripts are implemented with real
+  GlideRecord logic — not placeholders. 4 UI Policies and 5 Email
+  Notification templates are declaratively complete. The 4 Flow Designer
+  flows still only log on trigger — see `docs/FUTURE_IMPROVEMENTS.md`.
 - **Table API-ready**: every custom table has `allowWebServiceAccess: true`
   out of the box — see [`docs/API.md`](docs/API.md).
 - **Performance-conscious by design**: every stub documents the

@@ -2,20 +2,31 @@ import { GlideRecord } from '@servicenow/glide';
 
 /**
  * Validate Approval Required — before insert on x_1980074_enterpri_svc_req (order 100).
- * Determines approval_status (pending/not_required) for a new service
- * request based on the ordered catalog item's approval_required flag
- * (and, later, cost/risk thresholds).
+ * Derives approval_status from the ordered catalog item's approval_required
+ * flag with a single direct lookup (dot-walking two tables deep isn't
+ * supported by the typed GlideRecord generic, so this queries
+ * x_1980074_enterpri_cat_item explicitly rather than chaining through the
+ * reference).
  *
- * Performance: a single GlideRecord.get() on
- *   x_1980074_enterpri_cat_item using current.catalog_item (already a
- *   resolved reference — no extra query needed to read
- *   current.catalog_item.approval_required via dot-walk) is sufficient;
- *   avoid a full GlideRecord query when dot-walking the reference field
- *   already returns the value.
- * Security: this is a `before insert` rule — setting current.approval_status
- *   here is safe (record not yet committed); do not trust a client-supplied
- *   approval_status value on insert, always derive it server-side.
+ * Deliberately does not create the actual approval chain here: this is a
+ * `before insert` rule, so current's sys_id is not reliably committed yet
+ * for a related x_1980074_enterpri_approval record to reference safely.
+ * Approval creation belongs after the record exists — see the "Approval
+ * Workflow Flow" trigger (flows.now.ts), which fires on svc_req creation
+ * and is the intended place to call ApprovalEngine.createApproval() once
+ * Flow Designer script-step wiring is added.
  */
 export function validateApproval(current: GlideRecord<'x_1980074_enterpri_svc_req'>, previous: GlideRecord<'x_1980074_enterpri_svc_req'>) {
-    // TODO: Validate whether approval is required based on catalog item cost and risk level
+    if (current.catalog_item.nil()) {
+        current.setValue('approval_status', 'not_required');
+        return;
+    }
+
+    const catalogItem = new (GlideRecord as any)('x_1980074_enterpri_cat_item');
+    let approvalRequired = false;
+    if (catalogItem.get(current.catalog_item.toString())) {
+        approvalRequired = catalogItem.getValue('approval_required') === 'true' || catalogItem.getValue('approval_required') === '1';
+    }
+
+    current.setValue('approval_status', approvalRequired ? 'pending' : 'not_required');
 }

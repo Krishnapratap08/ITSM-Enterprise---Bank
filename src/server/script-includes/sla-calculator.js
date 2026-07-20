@@ -1,8 +1,8 @@
 /**
  * SLACalculator
  * Response/resolution time calculation and breach detection against
- * x_1980074_enterpri_sla definitions, applied to incidents (and, by the same
- * pattern, problems/changes/service requests via target_type).
+ * x_1980074_enterpri_sla definitions (matched by target_type + priority),
+ * applied to incidents.
  *
  * accessibleFrom: package_private (see script-includes.now.ts) — server-only.
  */
@@ -12,65 +12,103 @@ SLACalculator.prototype = {
     },
 
     /**
-     * Calculate elapsed response time for an incident against its SLA definition.
+     * @private
+     * @returns {GlideRecord|null} the active SLA definition matching this
+     *   incident's priority, or null if none is configured
+     */
+    _getMatchingSlaDefinition: function(incident) {
+        var sla = new GlideRecord('x_1980074_enterpri_sla');
+        sla.addQuery('target_type', 'incident');
+        sla.addQuery('priority', incident.getValue('priority'));
+        sla.addQuery('active', true);
+        sla.setLimit(1);
+        sla.query();
+        return sla.next() ? sla : null;
+    },
+
+    /**
+     * Elapsed time since the incident was created (seconds).
      * @param {string} incidentSysId
-     * @returns {number} elapsed seconds (or GlideDuration, decide at implementation)
-     *
-     * Performance: resolve the applicable x_1980074_enterpri_sla record by
-     *   addQuery('target_type', 'incident').addQuery('priority', incident.priority)
-     *   once per call, not by loading every SLA definition and filtering in
-     *   script.
+     * @returns {number} elapsed seconds, or 0 if the incident doesn't exist
      */
     calculateResponseTime: function(incidentSysId) {
-        // TODO: Implement response time calculation
+        var gr = new GlideRecord('x_1980074_enterpri_incident');
+        if (!gr.get(incidentSysId)) {
+            return 0;
+        }
+        var created = new GlideDateTime(gr.getValue('sys_created_on'));
+        var now = new GlideDateTime();
+        return Math.round((now.getNumericValue() - created.getNumericValue()) / 1000);
     },
 
     /**
-     * Calculate elapsed resolution time for an incident against its SLA definition.
+     * Elapsed time from creation to resolution (or to now, if unresolved).
      * @param {string} incidentSysId
      * @returns {number} elapsed seconds
-     *
-     * Note: use GlideDuration / gs.dateDiff for elapsed-time math, and
-     *   account for the SLA's schedule (business hours vs. 24x7) once
-     *   ITSMUtils.isBusinessHours()-style scheduling is implemented — do not
-     *   do raw millisecond subtraction across non-business time.
      */
     calculateResolutionTime: function(incidentSysId) {
-        // TODO: Implement resolution time calculation
+        var gr = new GlideRecord('x_1980074_enterpri_incident');
+        if (!gr.get(incidentSysId)) {
+            return 0;
+        }
+        var created = new GlideDateTime(gr.getValue('sys_created_on'));
+        var end = gr.getValue('resolved_at') ? new GlideDateTime(gr.getValue('resolved_at')) : new GlideDateTime();
+        return Math.round((end.getNumericValue() - created.getNumericValue()) / 1000);
     },
 
     /**
-     * Determine whether an incident has breached its SLA.
+     * Whether an incident has breached its matching SLA's resolution_time target.
      * @param {string} incidentSysId
      * @returns {boolean}
      */
     checkSLABreach: function(incidentSysId) {
-        // TODO: Implement SLA breach detection
+        return this.getBreachPercentage(incidentSysId) >= 100;
     },
 
     /**
-     * Compute how close an incident is to breaching (0-100%).
+     * How close an incident is to breaching its SLA resolution target.
      * @param {string} incidentSysId
-     * @returns {number} 0-100
-     *
-     * Consumer: NotificationHelper.sendSLABreachWarning is expected to be
-     *   invoked once this crosses a configured warning threshold.
+     * @returns {number} 0-999 (percentage; uncapped above 100 to show over-breach severity)
      */
     getBreachPercentage: function(incidentSysId) {
-        // TODO: Implement breach percentage calculation
+        var gr = new GlideRecord('x_1980074_enterpri_incident');
+        if (!gr.get(incidentSysId)) {
+            return 0;
+        }
+        var sla = this._getMatchingSlaDefinition(gr);
+        if (!sla) {
+            return 0;
+        }
+        var targetSeconds = sla.resolution_time.dateNumericValue() / 1000;
+        if (!targetSeconds) {
+            return 0;
+        }
+        var elapsedSeconds = this.calculateResolutionTime(incidentSysId);
+        var pct = Math.round((elapsedSeconds / targetSeconds) * 100);
+        return pct > 999 ? 999 : pct;
     },
 
     /**
-     * Pause the SLA clock for a task (e.g. while On Hold / awaiting caller).
-     * @param {string} taskSlaSysId - sys_id of the running task_sla record
-     *
-     * Note: this pauses the OOB task_sla timer (via the standard
-     *   task_sla.pause_timer flag), not a bespoke timer on the custom SLA
-     *   definition table — x_1980074_enterpri_sla only stores the target
-     *   thresholds.
+     * Pause the SLA clock on a native task_sla record (used when the native
+     * SLA engine has been separately configured against these tables — the
+     * x_1980074_enterpri_sla table stores target thresholds only, it does
+     * not run its own timer).
+     * @param {string} taskSlaSysId - sys_id of a task_sla record
+     * @returns {boolean}
      */
     pauseSLA: function(taskSlaSysId) {
-        // TODO: Implement SLA pause logic
+        if (!taskSlaSysId) {
+            return false;
+        }
+        var taskSla = new GlideRecord('task_sla');
+        if (!taskSla.get(taskSlaSysId)) {
+            return false;
+        }
+        if (!taskSla.isValidField('pause_timer')) {
+            return false;
+        }
+        taskSla.setValue('pause_timer', true);
+        return taskSla.update() ? true : false;
     },
 
     type: 'SLACalculator'
