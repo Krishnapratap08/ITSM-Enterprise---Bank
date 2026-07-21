@@ -53,7 +53,7 @@ Flow(
         }
     ),
     (params) => {
-        wfa.action(
+        const actionInstance_1 = wfa.action(
             action.core.log,
             {
                 $id: Now.ID['action_log_incident_assignment'],
@@ -80,6 +80,7 @@ Flow(
                         conditions: `sys_id=${wfa.dataPill(params.trigger.current.assignment_group, 'reference')}`,
                         sort_type: 'sort_asc',
                         if_multiple_records_are_found_action: 'use_first_record',
+                        dont_fail_flow_on_error: false,
                     }
                 )
 
@@ -91,18 +92,21 @@ Flow(
                         conditions: `sys_id=${wfa.dataPill(group.Record.manager, 'reference')}`,
                         sort_type: 'sort_asc',
                         if_multiple_records_are_found_action: 'use_first_record',
+                        dont_fail_flow_on_error: false,
                     }
                 )
 
-                wfa.action(
+                const actionInstance_5 = wfa.action(
                     action.core.sendEmail,
-                    { $id: Now.ID['email_incident_group_manager'] },
+                    {
+                        $id: Now.ID['email_incident_group_manager'],
+                    },
                     {
                         table_name: 'x_1980074_enterpri_incident',
                         watermark_email: true,
                         ah_subject: `New incident routed to your team: ${wfa.dataPill(params.trigger.current.number, 'string')}`,
-                        ah_body: `A new incident has been assigned to your team. See the record for details.`,
-                        record: wfa.dataPill(params.trigger.current.sys_id, 'reference'),
+                        ah_body: 'A new incident has been assigned to your team. See the record for details.',
+                        record: wfa.dataPill(params.trigger.current.sys_id, 'string'),
                         ah_to: wfa.dataPill(groupManager.Record.email, 'string'),
                     }
                 )
@@ -140,7 +144,7 @@ Flow(
         }
     ),
     (params) => {
-        wfa.action(
+        const actionInstance_1 = wfa.action(
             action.core.log,
             {
                 $id: Now.ID['action_log_approval_created'],
@@ -160,6 +164,7 @@ Flow(
                 conditions: `sys_id=${wfa.dataPill(params.trigger.current.catalog_item, 'reference')}`,
                 sort_type: 'sort_asc',
                 if_multiple_records_are_found_action: 'use_first_record',
+                dont_fail_flow_on_error: false,
             }
         )
 
@@ -171,6 +176,7 @@ Flow(
                 conditions: `sys_id=${wfa.dataPill(catalogItem.Record.fulfillment_group, 'reference')}`,
                 sort_type: 'sort_asc',
                 if_multiple_records_are_found_action: 'use_first_record',
+                dont_fail_flow_on_error: false,
             }
         )
 
@@ -182,28 +188,33 @@ Flow(
                 conditions: `sys_id=${wfa.dataPill(fulfillmentGroup.Record.manager, 'reference')}`,
                 sort_type: 'sort_asc',
                 if_multiple_records_are_found_action: 'use_first_record',
+                dont_fail_flow_on_error: false,
             }
         )
 
-        wfa.action(
+        const actionInstance_5 = wfa.action(
             action.core.sendEmail,
-            { $id: Now.ID['email_approval_approver'] },
+            {
+                $id: Now.ID['email_approval_approver'],
+            },
             {
                 table_name: 'x_1980074_enterpri_svc_req',
                 watermark_email: true,
                 ah_subject: `Approval needed: ${wfa.dataPill(params.trigger.current.number, 'string')}`,
-                ah_body: `A service request requires your approval before fulfillment can begin.`,
-                record: wfa.dataPill(params.trigger.current.sys_id, 'reference'),
+                ah_body: 'A service request requires your approval before fulfillment can begin.',
+                record: wfa.dataPill(params.trigger.current.sys_id, 'string'),
                 ah_to: wfa.dataPill(approver.Record.email, 'string'),
             }
         )
 
-        wfa.action(
+        const actionInstance_6 = wfa.action(
             action.core.updateRecord,
-            { $id: Now.ID['update_svc_req_approval_notified'] },
+            {
+                $id: Now.ID['update_svc_req_approval_notified'],
+            },
             {
                 table_name: 'x_1980074_enterpri_svc_req',
-                record: wfa.dataPill(params.trigger.current.sys_id, 'reference'),
+                record: wfa.dataPill(params.trigger.current.sys_id, 'string'),
                 values: TemplateValue({
                     work_notes: `Approval request sent to ${wfa.dataPill(approver.Record.name, 'string')} (${wfa.dataPill(approver.Record.email, 'string')}).`,
                 }),
@@ -241,7 +252,7 @@ Flow(
         }
     ),
     (params) => {
-        wfa.action(
+        const actionInstance_1 = wfa.action(
             action.core.log,
             {
                 $id: Now.ID['action_log_sla_check'],
@@ -268,18 +279,21 @@ Flow(
                         conditions: `sys_id=${wfa.dataPill(params.trigger.current.assigned_to, 'reference')}`,
                         sort_type: 'sort_asc',
                         if_multiple_records_are_found_action: 'use_first_record',
+                        dont_fail_flow_on_error: false,
                     }
                 )
 
-                wfa.action(
+                const actionInstance_4 = wfa.action(
                     action.core.sendEmail,
-                    { $id: Now.ID['email_sla_assignee_warning'] },
+                    {
+                        $id: Now.ID['email_sla_assignee_warning'],
+                    },
                     {
                         table_name: 'x_1980074_enterpri_incident',
                         watermark_email: true,
                         ah_subject: `Critical incident SLA reminder: ${wfa.dataPill(params.trigger.current.number, 'string')}`,
-                        ah_body: `This Critical priority incident is still active. Please review its SLA status.`,
-                        record: wfa.dataPill(params.trigger.current.sys_id, 'reference'),
+                        ah_body: 'This Critical priority incident is still active. Please review its SLA status.',
+                        record: wfa.dataPill(params.trigger.current.sys_id, 'string'),
                         ah_to: wfa.dataPill(assignee.Record.email, 'string'),
                     }
                 )
