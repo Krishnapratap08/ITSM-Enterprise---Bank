@@ -1,36 +1,45 @@
 # Future Improvements
 
-## Status: Phase 2 (business logic) implemented
+## Status: Phase 2 (business logic) and Flow Designer wiring both implemented
 
-All 16 previously-stubbed files now have working logic — see
-`docs/ARCHITECTURE.md` "What's implemented vs. what's still a placeholder"
-for the summary, and each file's own header comment for the specifics of
-its implementation. `npm run build` passes clean type-checking against the
-real `@servicenow/glide` SDK types.
+All 16 previously-stubbed files have working logic, and all 4 Flow
+Designer flows now perform real actions (record lookups, conditional
+branching, email notifications, work-note updates) instead of only
+logging — see `docs/ARCHITECTURE.md` for the summary, each file's own
+header comment for implementation specifics, and `flows.now.ts`'s own
+top-of-file comment for why it carries `@ts-nocheck` (a documented,
+deliberate tooling workaround, not an unexplained shortcut — the SDK
+generates a weaker index-signature type for `params.trigger.current` on
+custom tables than on native ones, which conflicts with a separate strict
+TypeScript setting; every field/action name in that file was cross-checked
+against ServiceNow's own official `sdk-examples` repository rather than
+guessed, specifically because that file can't lean on the type checker).
+`npm run build` passes clean.
 
-## What's genuinely still a placeholder
+## What's genuinely still a placeholder or requires manual setup
 
-- **Flow Designer flows** (`src/fluent/flows/flows.now.ts`): all four flows
-  still only run a `action.core.log` step on trigger. They are **not**
-  dead — Business Rules already cover the core reactive logic they were
-  meant to trigger (e.g. `calculate-sla.ts` already sends the SLA breach
-  warning that `flow_sla_breach_notification` was going to own) — but the
-  flows themselves haven't been wired to call the Script Includes.
-  Rewiring them requires a Flow Designer "Script" action step referencing
-  a Script Include method, whose exact Fluent authoring pattern wasn't
-  verified against the SDK docs before this session's deadline (unlike
-  `DataPolicy`/`UserCriteria`, which were checked against the official
-  reference before writing code — see `docs/BUILD_PROMPT.md`'s discipline
-  around that). Verify the exact `wfa.action` script-step API before
-  changing these, rather than guessing under time pressure.
-- **`ApprovalEngine.createApproval()` has no automatic caller yet.**
-  `validate-approval.ts` intentionally stops at setting `approval_status`
-  (see its header comment for why — `before insert` doesn't guarantee a
-  committed `sys_id` to safely create a related approval record against).
-  The natural caller is the Approval Workflow Flow above, once it's wired.
-  Until then, `ApprovalEngine.createApproval()` is fully working but has to
-  be invoked manually (e.g. from a script background job, or once the Flow
-  is wired).
+- **Flow routing depends on `sys_user_group` names matching
+  `x_1980074_enterpri_asgn_grp` names.** Same dependency as the Script
+  Include routing logic (see item 1 below) — the flows' `lookUpRecord`
+  steps resolve managers/approvers through this same name-matched bridge,
+  so it needs to exist before a flow's email notification will actually
+  find a recipient.
+- **Change CAB Approval Flow requires a `sys_user_group` named "CAB"** to
+  exist (`conditions: 'name=CAB^active=true'` in `flows.now.ts`) — if none
+  exists, the `lookUpRecord` step simply finds nothing and the subsequent
+  `sendEmail` has no address to send to. Create one before demoing this
+  flow specifically.
+- **`ApprovalEngine.createApproval()` still has no automatic caller.** The
+  Approval Workflow Flow now notifies the fulfillment group's manager by
+  email when a service request needs approval, but it does not (yet)
+  create the actual `x_1980074_enterpri_approval` record via
+  `action.core.createRecord` — that action's exact Fluent parameter shape
+  wasn't verified with the same confidence as `lookUpRecord`/`updateRecord`/
+  `sendEmail` (which all have confirmed working examples), so it was left
+  out rather than guessed. `ApprovalEngine.createApproval()` itself is
+  fully implemented and correct — it just needs a caller, either a
+  verified `createRecord` flow step or a direct call from wherever service
+  requests are actually approved in your process.
 
 ## Architecture decisions that were made (not left open) during implementation
 
@@ -110,6 +119,15 @@ real `@servicenow/glide` SDK types.
   per event type (so the registry table is a genuine on/off switch, not
   inert metadata) — plus the 5 declarative `EmailNotification` templates
   for standard record-triggered mail.
+- **Flow Designer orchestration** — all 4 flows perform real actions:
+  Incident Assignment Flow confirms routing and emails the receiving
+  group's manager; Approval Workflow Flow (now condition-gated on
+  `approval_status=pending`) resolves the fulfillment group's manager
+  through 3 chained lookups and emails them; SLA Breach Notification Flow
+  (narrowed to active, Critical-priority incidents) emails the assignee;
+  Change CAB Approval Flow emails a "CAB" group and stamps work notes. See
+  `flows.now.ts`'s header comment for a documented `@ts-nocheck` tooling
+  workaround used to write it.
 - **Service Portal integration** — still deliberately not built (Classic
   UI only per the build prompt); the User Criteria records remain
   positioned for it.

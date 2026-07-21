@@ -260,6 +260,30 @@ been exercised against a live PDI yet — see `docs/TEST_PLAN.md` Section 11
 for the specific test cases, explicitly marked unrun. That's an honest
 answer an interviewer will respect more than claiming full coverage.
 
+**Q: I see `@ts-nocheck` at the top of `flows.now.ts` — why did you disable
+type checking there?**
+Good question to have a real answer for, because the reflexive answer
+("I gave up") is wrong and the honest one is more interesting. Building
+that file's Flow Designer actions, I hit a genuine conflict between two
+independent checkers: a strict TypeScript setting
+(`noPropertyAccessFromIndexSignature`, TS4111) that requires bracket
+notation for a custom table's trigger-record fields, and the SDK's own
+Fluent transform (a separate AST-parsing pass, TS212) that requires
+literal dot notation to correctly serialize a Flow Designer data pill —
+mutually exclusive requirements for the exact same expression. I tried
+per-line `@ts-expect-error` suppression first; it was inconsistent (some
+lines needed it, some didn't, and suppressing didn't stop the error from
+resurfacing one level up at the enclosing action call) — so I traced it
+back to root cause, confirmed with a quick experiment that `@ts-nocheck`
+was the reliable fix, and — critically — compensated for losing the type
+checker's safety net by cross-checking every action/field name in that
+file against ServiceNow's own official `sdk-examples` repository instead
+of trusting inference. The comment block at the top of the file documents
+all of this. That's the actual engineering process worth describing: don't
+just make an error go away, understand why two tools disagree, pick the
+deliberate tradeoff, and leave a trail so the next person (or you, in six
+months) isn't confused by an unexplained pragma.
+
 **Q: Why does Employee Management require `manager` role to write, but
 Incident Management only requires `itil_user`?**
 Blast radius. Incident is the day-to-day working table for the role this

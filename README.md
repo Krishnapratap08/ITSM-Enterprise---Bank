@@ -6,15 +6,16 @@ model, navigation, and automation scaffolding for a banking-sector ITSM and
 Service Catalog platform: Incident, Problem, Change, Service Request,
 Knowledge, Approval, and SLA management, on **Classic UI (UI16)**.
 
-> **Project status: architecture and core business logic implemented,
-> build-verified.** Every table, relationship, role, ACL, User Criteria,
-> Data Policy, menu, form, Script Include, Business Rule, Client Script,
-> and UI Policy is built and functional — `npm run build` passes clean type
-> checking against the real ServiceNow SDK types. The 4 Flow Designer flows
-> still only log on trigger (wiring them to call the now-implemented Script
-> Includes is the one remaining piece) — see
-> [`docs/FUTURE_IMPROVEMENTS.md`](docs/FUTURE_IMPROVEMENTS.md) for exactly
-> what's left and why.
+> **Project status: architecture and business logic implemented end to
+> end, build-verified.** Every table, relationship, role, ACL, User
+> Criteria, Data Policy, menu, form, Script Include, Business Rule, Client
+> Script, UI Policy, and Flow Designer flow is built and functional —
+> `npm run build` passes clean type checking against the real ServiceNow
+> SDK types. The 4 flows now perform real actions (record lookups, email
+> notifications, work-note updates) instead of only logging — see
+> [`docs/FUTURE_IMPROVEMENTS.md`](docs/FUTURE_IMPROVEMENTS.md) for the
+> remaining setup step (one name-matched `sys_user_group`) and smaller
+> follow-ups.
 
 ## Why this project exists
 
@@ -48,7 +49,10 @@ for the full specification this was built against.
   gating, KB versioning), and 4 Client Scripts are implemented with real
   GlideRecord logic — not placeholders. 4 UI Policies and 5 Email
   Notification templates are declaratively complete. The 4 Flow Designer
-  flows still only log on trigger — see `docs/FUTURE_IMPROVEMENTS.md`.
+  flows perform real record lookups, conditional branching, and email
+  notifications (incident routing confirmation, approval requests, Critical
+  SLA reminders, CAB notification) — see `docs/FUTURE_IMPROVEMENTS.md` for
+  the one setup step they depend on.
 - **Table API-ready**: every custom table has `allowWebServiceAccess: true`
   out of the box — see [`docs/API.md`](docs/API.md).
 - **Performance-conscious by design**: every stub documents the

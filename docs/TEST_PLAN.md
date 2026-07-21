@@ -3,22 +3,24 @@
 ## Scope and honesty about what "testing" means right now
 
 Sections 1-10 verify the architecture layer (data model, security,
-navigation, declarative automation) — that hasn't changed. **Section 11 is
-new**: the 16 Script Includes/Business Rules/Client Scripts now have real
-logic (see `docs/ARCHITECTURE.md`), and `npm run build` type-checks clean,
-but **none of it has been exercised against a live instance** — I don't
-have browser/API access to your PDI, so nothing below has actually been
-run. Treat every test in this document, including Section 11, as unrun
-until you run it yourself.
+navigation, declarative automation) — that hasn't changed. Section 11
+covers the 16 Script Includes/Business Rules/Client Scripts, and **Section
+12 is new**: the 4 Flow Designer flows now perform real actions
+(lookups, branching, email, work-note updates), not just logging. `npm run
+build` type-checks clean for all of it, but **none of it has been
+exercised against a live instance** — I don't have browser/API access to
+your PDI, so nothing below has actually been run. Treat every test in this
+document as unrun until you run it yourself.
 
 Where a test hits the Table API, the `curl` command is ready to paste;
 where it's a form interaction, steps are written for Classic UI (UI16).
 
-The one piece of automation still genuinely unimplemented is the 4 Flow
-Designer flows (still log-only) — see `docs/FUTURE_IMPROVEMENTS.md`. A
-**Phase 3 Test Plan** section at the bottom tracks what to add once those
-are wired — don't skip writing those tests just because they
-can't be written yet.
+Section 12's flows depend on one setup step: create a `sys_user_group`
+named "CAB" (for the Change CAB Approval Flow) and ensure at least one
+other `sys_user_group` name-matches an `x_1980074_enterpri_asgn_grp`
+record (same dependency the routing logic in Section 11 has) — without
+these, the flows' `lookUpRecord` steps find nothing and the emails have no
+recipient, which will look like "nothing happened" rather than an error.
 
 ---
 
@@ -100,14 +102,14 @@ Policy instead of only UI Policy (see `docs/SECURITY.md`).
 | TC-UC-02 | Admin bypass (documented platform behavior) | Log in as `test.admin`; note User Criteria cannot restrict admins by platform design | Not independently testable as a restriction — informational only, confirm you understand this before relying on User Criteria for admin-facing content later |
 | TC-UC-03 | Not yet wired to a consumer | Check that no Catalog Item/Knowledge Article currently references these criteria | Expected — these are prepared for Phase 2 (Service Portal / catalog visibility), not yet consumed. Not a defect. |
 
-## 7. Flow Designer
+## 7. Flow Designer (trigger-level checks — see Section 12 for action-level checks)
 
 | ID | Test | Steps | Expected result |
 |---|---|---|---|
 | TC-FLOW-01 | Incident Assignment Flow triggers | Create a new Incident | Flow Designer execution log shows the flow ran and the "Log incident assignment" action fired |
-| TC-FLOW-02 | Approval Workflow Flow triggers | Create a new Service Request | Flow execution log shows the flow ran |
-| TC-FLOW-03 | SLA Breach Notification Flow triggers | Update an existing Incident | Flow execution log shows the flow ran (fires on every update — expected until Phase 2 adds a real breach condition) |
-| TC-FLOW-04 | Change CAB Approval Flow — condition-gated trigger | Update a Change with `cab_required = true` | Flow runs. Update a different Change with `cab_required = false` | Flow does **not** run — confirms the trigger condition (`cab_required=true`) is filtering correctly, not just logging on every update |
+| TC-FLOW-02 | Approval Workflow Flow triggers only when approval is pending | Create a Service Request against a Catalog Item with `approval_required=true` | Flow runs (condition `approval_status=pending` matches, since `validate-approval.ts` set it before insert). Create one against an item with `approval_required=false` | Flow does **not** run |
+| TC-FLOW-03 | SLA Breach Notification Flow triggers only for active Critical incidents | Update a `priority=1`, `active=true` incident | Flow runs. Update a `priority=3` incident | Flow does **not** run — confirms the narrowed condition (`priority=1^active=true`), replacing the old fire-on-every-update behavior |
+| TC-FLOW-04 | Change CAB Approval Flow — condition-gated trigger | Update a Change with `cab_required = true` | Flow runs. Update a different Change with `cab_required = false` | Flow does **not** run |
 
 ## 8. Email Notifications
 
@@ -168,22 +170,34 @@ system log without a match.
 | TC-BIZ-22 | Incident onload hides resolution fields on new record | Open the "New Incident" form | `resolution_code`/`resolution_notes`/`resolved_by`/`resolved_at` hidden; `impact`/`urgency` default to `3` in the UI before save |
 | TC-BIZ-23 | Priority change client warning | Set an incident's `priority` to `1` via the form | A warning field message appears next to Priority |
 
----
+## 12. Flow Designer actions — implemented, unrun
 
-## Phase 3 test plan (add to, don't replace, this document)
+Setup required first (see this document's top note): a `sys_user_group`
+named "CAB", and at least one `sys_user_group` name-matching an
+`x_1980074_enterpri_asgn_grp` record, both with a valid `manager` and
+`email` set — every flow action below resolves a recipient through one of
+these.
 
-Once the Flow Designer flows are wired to call real Script Include actions
-(see `docs/FUTURE_IMPROVEMENTS.md`), add test cases here in the same table
-format. Minimum coverage per flow before considering it "done":
+| ID | Test | Steps | Expected result |
+|---|---|---|---|
+| TC-FLOWACT-01 | Incident Assignment Flow emails the group manager | Create an incident with `category=security` (resolves an assignment_group per TC-BIZ-01), and ensure that group's native `sys_user_group` counterpart has a `manager` with an email | An email is sent (check `sys_email`) to the group manager referencing the incident number |
+| TC-FLOWACT-02 | Incident Assignment Flow skips cleanly with no group | Create an incident whose category maps to a banking Assignment Group with no matching `sys_user_group` | The `wfa.flowLogic.if` branch is skipped (condition `assignment_group!=NULL` fails) — no error, no email |
+| TC-FLOWACT-03 | Approval Workflow Flow resolves approver through 3 chained lookups | Create a Service Request against a Catalog Item with `approval_required=true`, a `fulfillment_group` set, and that group's `manager` set | Flow runs (condition `approval_status=pending`); 3 `lookUpRecord` steps resolve Catalog Item → Assignment Group → manager; an email is sent to that manager; `work_notes` on the Service Request records who was notified |
+| TC-FLOWACT-04 | Approval Workflow Flow does not run when approval isn't required | Create a Service Request against an item with `approval_required=false` | Trigger condition `approval_status=pending` doesn't match (BR set it to `not_required`) — flow doesn't run at all |
+| TC-FLOWACT-05 | SLA Breach Notification Flow emails the assignee | Update a `priority=1`, `active=true` incident that has `assigned_to` set | `wfa.flowLogic.if` branch runs; an email is sent to the assignee referencing the incident number |
+| TC-FLOWACT-06 | SLA Breach Notification Flow skips cleanly with no assignee | Update a `priority=1`, `active=true` incident with `assigned_to` empty | Branch condition fails, no lookup/email attempted, no error |
+| TC-FLOWACT-07 | Change CAB Approval Flow emails the CAB group | Set `cab_required=true` on a Change, with a `sys_user_group` named "CAB" existing and having a valid `email` | An email is sent to the CAB group's email address; `work_notes` updated on the Change |
+| TC-FLOWACT-08 | Change CAB Approval Flow with no CAB group configured | Same, but no `sys_user_group` named "CAB" exists | `lookUpRecord` finds nothing; the subsequent `sendEmail`'s `ah_to` data pill resolves empty — check whether this errors the flow or sends to no one (undocumented platform behavior; note the actual result here once observed) |
+| TC-FLOWACT-09 | Data pill values render correctly in email content | Inspect any email sent by the above tests | `ah_subject` shows the real incident/change/request number (not a raw data pill token); `ah_body` is the static text defined in `flows.now.ts` (data pills are not supported in `ah_body` — this is a real SDK constraint, not a bug) |
 
-- **Trigger correctness** — the flow fires only under its intended
-  condition (already partially covered by TC-FLOW-04 in Section 7)
-- **Action correctness** — the flow's action actually produces the
-  expected side effect (e.g. Approval Workflow Flow should result in a real
-  `x_1980074_enterpri_approval` record, not just a log line)
-- **Idempotency** — re-triggering the flow (e.g. a second unrelated update)
-  doesn't create duplicate approvals/notifications
+## Smaller notes for anyone extending this test plan
 
-Consider wiring the Section 11 cases into ServiceNow's **Automated Test
-Framework** via the Fluent `Test` API now that there's real logic to assert
-against — that wasn't worth doing against stubs, but is worth doing now.
+- **Idempotency**: re-triggering a flow (e.g. a second unrelated update to
+  the same Critical incident) will re-send the SLA reminder email each
+  time under `trigger_strategy: 'once'`'s current semantics for
+  `record.updated` — verify whether this is the desired behavior or should
+  be throttled once you've observed it firing.
+- Consider wiring the Section 11/12 cases into ServiceNow's **Automated
+  Test Framework** via the Fluent `Test` API now that there's real logic to
+  assert against — that wasn't worth doing against stubs, but is worth
+  doing now.

@@ -86,13 +86,17 @@ across repeated deploys — don't hand-edit that file.
    test user) via **User Administration → Users** and confirm you can read
    Incident/Problem/Change/Service Request but cannot delete them (delete
    is `admin`-only — see `docs/SECURITY.md`).
-5. **Business logic requires one setup step before it will do anything
-   visible**: create a `sys_user_group` record with the exact same `name`
-   as at least one `x_1980074_enterpri_asgn_grp` record. Routing logic
+5. **Business logic and Flow Designer both require one setup step before
+   they'll do anything visible**: create a `sys_user_group` record with
+   the exact same `name` as at least one `x_1980074_enterpri_asgn_grp`
+   record, and give it a `manager` with a valid `email`. Routing logic
    (default assignment on incident creation, escalation, fulfillment
-   routing) resolves groups by name match — without a matching pair, it
-   logs a `gs.warn()` in the system log and no-ops rather than failing
-   loudly, so this is easy to miss if skipped.
+   routing) *and* the Flow Designer flows' email notifications both
+   resolve groups by this same name match — without a matching pair, the
+   Script Includes log a `gs.warn()` and no-op, and the flows' lookups
+   simply find nothing (no error, no email), so this is easy to miss if
+   skipped. Also create a `sys_user_group` named exactly **"CAB"** with a
+   valid `email` — the Change CAB Approval Flow depends on it specifically.
 6. Create a new incident with `category = security` and no `assignment_group`
    set — confirm `impact`/`urgency`/`priority`/`state` default correctly
    and, if step 5 was done, `assignment_group` populates automatically.

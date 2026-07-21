@@ -149,6 +149,14 @@ declare global {
                         table: 'sys_security_acl'
                         id: 'eaf7d2b0981d4a088848ef02aedc1b45'
                     }
+                    check_incident_assignment_group_resolved: {
+                        table: 'sys_hub_flow_logic_instance_v2'
+                        id: '41a34c31c27d474e8074086b2132579f'
+                    }
+                    check_incident_has_assignee: {
+                        table: 'sys_hub_flow_logic_instance_v2'
+                        id: '00f21fe89c2f4583835e9117767f2eb3'
+                    }
                     cs_change_validation: {
                         table: 'sys_script_client'
                         id: '19ceafe2c09e45b19d0f817e71bfd539'
@@ -265,6 +273,22 @@ declare global {
                         table: 'sys_data_policy_rule'
                         id: '1f0499a7f0ce437ca5d27cbfd463dceb'
                     }
+                    email_approval_approver: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '53d4c0ae94aa4c78a16e4ff0ea90ab39'
+                    }
+                    email_cab_group_change: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '6443756f9f844c89af8ade5314b385c1'
+                    }
+                    email_incident_group_manager: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: 'b1312b3c6f9b46e181aa33ed36b2adc2'
+                    }
+                    email_sla_assignee_warning: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '269d5afdaef242dc968f8b438fc1868f'
+                    }
                     employee_create: {
                         table: 'sys_security_acl'
                         id: 'e6a2d08ee6414e6f98473dda9b1935c0'
@@ -344,6 +368,34 @@ declare global {
                     kb_write: {
                         table: 'sys_security_acl'
                         id: 'efcbec068ef440cb882118a9c3033ba4'
+                    }
+                    lookup_approval_approver: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '6e37ebcc01834a2f953bd62ff5667198'
+                    }
+                    lookup_approval_catalog_item: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: 'a1fccbe0bf184e14a419a67984a6d4e9'
+                    }
+                    lookup_approval_fulfillment_group: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: 'b8cde4de5e954ad39b8f198fb58f9175'
+                    }
+                    lookup_cab_group_change: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '5095f31b39464931a274b59b60d7a858'
+                    }
+                    lookup_incident_assignment_group: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '8e8243cec7eb42b5aba4a7cea78650dc'
+                    }
+                    lookup_incident_group_manager: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '095154d215db4190acd13549467d9c85'
+                    }
+                    lookup_sla_assignee: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '95d89b22677e4956a10a6bd1849d19c3'
                     }
                     mod_administration_sep: {
                         table: 'sys_app_module'
@@ -604,6 +656,14 @@ declare global {
                     uc_readonly: {
                         table: 'user_criteria'
                         id: '37e5ffe57329427696240037859311e8'
+                    }
+                    update_change_cab_notified: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '112ee942c22b492e9fbbb2f0cbed21ee'
+                    }
+                    update_svc_req_approval_notified: {
+                        table: 'sys_hub_action_instance_v2'
+                        id: '13c3cf25a9e6415faf77c197205b24e4'
                     }
                 }
                 composite: [

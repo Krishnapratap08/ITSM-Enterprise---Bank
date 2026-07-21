@@ -70,25 +70,32 @@ flowchart TB
     Data --> Automation
 ```
 
-## What's implemented vs. what's still a placeholder
+## What's implemented
 
 Every table, ACL, role, User Criteria, Data Policy, menu, form, Business
-Rule, Client Script, UI Policy, Flow trigger, and Email Notification is
-built and deployable. As of the current build, the six Script Includes, six
-Business Rules, and four Client Scripts also carry **working logic** —
-incident defaults and escalation, multi-level approval creation/response/
-cancellation, SLA breach percentage calculation and warning, catalog
-fulfillment routing, GlideEmailOutbound-based notifications, and KB
-versioning — not just registrations. `npm run build` type-checks the whole
-tree against the real `@servicenow/glide` types on every change.
+Rule, Client Script, UI Policy, Flow, and Email Notification is built and
+deployable. The six Script Includes, six Business Rules, and four Client
+Scripts carry **working logic** — incident defaults and escalation,
+multi-level approval creation/response/cancellation, SLA breach percentage
+calculation and warning, catalog fulfillment routing,
+`GlideEmailOutbound`-based notifications, and KB versioning — not just
+registrations. The four Flow Designer flows perform real actions (record
+lookups, conditional branching, email notifications, work-note updates),
+built entirely from native `action.core.*` steps (`lookUpRecord`,
+`updateRecord`, `sendEmail`) rather than a custom script step, each field
+and action name checked against ServiceNow's own official `sdk-examples`
+repository — see `flows.now.ts`'s header comment for a documented,
+deliberate `@ts-nocheck` on that one file (a real TypeScript/SDK tooling
+conflict between two type-checking layers, not an unexplained shortcut).
+`npm run build` type-checks the whole tree clean.
 
-**Still a placeholder, deliberately**: the four Flow Designer flows
-(`flows.now.ts`) each only log a message on trigger. Wiring a Flow Designer
-"Script" step to call into the Script Includes above is the one piece of
-automation left — see `docs/FUTURE_IMPROVEMENTS.md` for why that's a
-separate step from everything else (Flow Designer script-step authoring
-via Fluent has different constraints than a Business Rule) rather than an
-oversight.
+**What still needs manual setup, not more code**: the flows and the
+category-based routing logic both resolve `sys_user_group` records by
+name-matching against `x_1980074_enterpri_asgn_grp` (see "Architectural
+note: `assignment_group` bridged by name-matching" in `docs/ER-DIAGRAM.md`)
+— without at least one matching pair (and a `sys_user_group` named "CAB"
+for the CAB approval flow specifically), routing/notification logic no-ops
+silently rather than erroring. See `docs/INSTALLATION.md` step 5.
 
 This still keeps architecture and behavior separable in review: the
 platform-level structure (tables, security, navigation) can be evaluated
