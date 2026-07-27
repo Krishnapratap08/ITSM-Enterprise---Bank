@@ -12,6 +12,23 @@ export const x_1980074_enterpri_incident = Table({
         number: 1000,
     },
     schema: {
+        // Overrides the generic states inherited from `task` (Open/Work in
+        // Progress/Closed Complete/...) with incident-specific lifecycle
+        // states — every Data Policy, UI Policy, Business Rule, and Flow in
+        // this app assumes exactly these values (state=6 Resolved,
+        // state=7 Closed).
+        state: ChoiceColumn({
+            label: 'State',
+            choices: {
+                '1': 'New',
+                '2': 'In Progress',
+                '3': 'On Hold',
+                '6': 'Resolved',
+                '7': 'Closed',
+                '8': 'Canceled',
+            },
+            default: '1',
+        }),
         caller: ReferenceColumn({ label: 'Caller', referenceTable: 'sys_user' }),
         category: ChoiceColumn({
             label: 'Category',

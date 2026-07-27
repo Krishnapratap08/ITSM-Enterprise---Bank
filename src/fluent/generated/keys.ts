@@ -1182,6 +1182,15 @@ declare global {
                     },
                     {
                         table: 'sys_documentation'
+                        id: '1e0aeab2295d4511989c5f654f30b305'
+                        key: {
+                            name: 'x_1980074_enterpri_incident'
+                            element: 'state'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
                         id: '1e5bf9daf8fa4415924cc32fce1a03c3'
                         key: {
                             name: 'x_1980074_enterpri_cat_item'
@@ -1575,11 +1584,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice_set'
+                        id: '34ca20222ff44041878e89be54f7c1e9'
+                        key: {
+                            name: 'x_1980074_enterpri_svc_req'
+                            element: 'state'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '34d2e238e97f454a9b75d108f4e5eabf'
                         key: {
                             name: 'x_1980074_enterpri_category'
                             element: 'order'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '34dead3350914482a95aa82892294b91'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
+                            value: '7'
                         }
                     },
                     {
@@ -1611,6 +1637,14 @@ declare global {
                             name: 'x_1980074_enterpri_incident'
                             element: 'impact'
                             value: '2'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '3683a6e4aeaf4ff6a80dfa9759d65ba1'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
                         }
                     },
                     {
@@ -1702,6 +1736,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '39701928d7bd40bea95c770470efaffc'
+                        key: {
+                            name: 'x_1980074_enterpri_incident'
+                            element: 'state'
+                            value: '8'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '39bc8b5fe0ac4c14a08fb2e8348d1830'
                         key: {
@@ -1712,6 +1755,14 @@ declare global {
                                     name: 'x_1980074_enterpri.readonly'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '39f83e4ba7bf493296d75bf578c057c7'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
                         }
                     },
                     {
@@ -1788,6 +1839,15 @@ declare global {
                             name: 'x_1980074_enterpri_notif'
                             element: 'event_type'
                             value: 'incident_created'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '3e280cf83e244edd909de3a06f1b3efa'
+                        key: {
+                            name: 'x_1980074_enterpri_svc_req'
+                            element: 'state'
+                            value: '2'
                         }
                     },
                     {
@@ -1958,6 +2018,15 @@ declare global {
                         key: {
                             name: 'x_1980074_enterpri_dept'
                             element: 'parent_dept'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '43ff862de66d4caf8e7fdea60bdff78f'
+                        key: {
+                            name: 'x_1980074_enterpri_svc_req'
+                            element: 'state'
+                            language: 'en'
                         }
                     },
                     {
@@ -2478,6 +2547,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '61735f4ba6af4de5b6835b9fd673a4af'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
+                            value: '7'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '6178fc2a097b4bcdbde4956dab0e8e8e'
                         key: {
@@ -2559,6 +2637,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '653df9b503424e3692c95927655782e5'
+                        key: {
+                            name: 'x_1980074_enterpri_incident'
+                            element: 'state'
+                            value: '2'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '6569d98ba3bb4f908e97fe3d833a0391'
                         key: {
@@ -2590,6 +2677,23 @@ declare global {
                                     name: 'x_1980074_enterpri.readonly'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '66269f754ef3436e9a9f4897ad9424ab'
+                        key: {
+                            name: 'x_1980074_enterpri_svc_req'
+                            element: 'state'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '67232f09454f429d98add5c6ad2857a3'
+                        key: {
+                            name: 'x_1980074_enterpri_svc_req'
+                            element: 'state'
+                            value: '8'
                         }
                     },
                     {
@@ -2651,6 +2755,15 @@ declare global {
                         key: {
                             name: 'x_1980074_enterpri_dept'
                             element: 'code'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '6af07c0066eb467bb4ccb908a102d56e'
+                        key: {
+                            name: 'x_1980074_enterpri_svc_req'
+                            element: 'state'
+                            value: '3'
                         }
                     },
                     {
@@ -2795,6 +2908,24 @@ declare global {
                     },
                     {
                         table: 'sys_choice'
+                        id: '71e07f5ae2ee4d499682bcdf916404d3'
+                        key: {
+                            name: 'x_1980074_enterpri_svc_req'
+                            element: 'state'
+                            value: '6'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '71e8c0cf2cdf46cd9dcbae95bb313c68'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
+                            value: '1'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
                         id: '71eb521ebc2d4f0bbd35cb0b493540f8'
                         key: {
                             name: 'x_1980074_enterpri_approval'
@@ -2811,11 +2942,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '725df9e8d2a9421296d0f2d391c70713'
+                        key: {
+                            name: 'x_1980074_enterpri_incident'
+                            element: 'state'
+                            value: '1'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '74231eaa872149e0bb54429d7cef5602'
                         key: {
                             name: 'x_1980074_enterpri_cat_item'
                             element: 'category'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '74ab566357ef4052a5ead3fe2945d62a'
+                        key: {
+                            name: 'x_1980074_enterpri_incident'
+                            element: 'state'
+                            value: '3'
                         }
                     },
                     {
@@ -3009,6 +3158,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '7e00c0212d294fc19f968dc5fc428fb2'
+                        key: {
+                            name: 'x_1980074_enterpri_svc_req'
+                            element: 'state'
+                            value: '7'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '7f079801f6754e9ea6ab377a8aeaf4c4'
                         key: {
@@ -3044,6 +3202,15 @@ declare global {
                         key: {
                             name: 'x_1980074_enterpri_approval'
                             element: 'approved_date'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '7fb156baa455440db4a4f7ad27eda6e4'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
+                            value: '6'
                         }
                     },
                     {
@@ -3086,6 +3253,15 @@ declare global {
                             name: 'x_1980074_enterpri_svc_req'
                             element: 'approval_status'
                             value: 'approved'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '8101d5c8540f4035883869dd7a7cb80f'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
+                            language: 'en'
                         }
                     },
                     {
@@ -3156,6 +3332,15 @@ declare global {
                             name: 'x_1980074_enterpri_sla'
                             element: 'target_type'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '84c944d6468241da8eaebe61d119c5f8'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
+                            value: '6'
                         }
                     },
                     {
@@ -3274,6 +3459,24 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '89d1db0fbea74069856079c2f2b8f91f'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
+                            value: '5'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '89e02e19c1794629ad2ab11eb58ca20c'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
+                            value: '3'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '8a109723d9be4e60b866ea729c71c9f1'
                         key: {
@@ -3287,6 +3490,15 @@ declare global {
                         key: {
                             name: 'x_1980074_enterpri_change'
                             element: 'type'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '8a6790deea894c08b04ba485c93a6974'
+                        key: {
+                            name: 'x_1980074_enterpri_incident'
+                            element: 'state'
+                            value: '7'
                         }
                     },
                     {
@@ -3305,6 +3517,14 @@ declare global {
                             name: 'x_1980074_enterpri_sla'
                             element: 'breach_notification'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: '8ddc498b89844518a842ebd228226957'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
                         }
                     },
                     {
@@ -3434,6 +3654,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '95ccf5850da1471f8a4347e887d76670'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
+                            value: '2'
+                        }
+                    },
+                    {
                         table: 'sys_db_object'
                         id: '9667b8c8b8b34da7b0c2fbabce3be4d5'
                         key: {
@@ -3537,6 +3766,15 @@ declare global {
                         key: {
                             name: 'x_1980074_enterpri_kb'
                             element: 'category'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '9d16d2ea6b054b10bebb3e5a1e3dae15'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
+                            value: '1'
                         }
                     },
                     {
@@ -3645,6 +3883,23 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice_set'
+                        id: 'a56c66058e0c4954b4a7d3e83c3811a7'
+                        key: {
+                            name: 'x_1980074_enterpri_incident'
+                            element: 'state'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'a59d962c814b4163891de17ea87af7b7'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
+                            value: '8'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: 'a5a2f3b853f74d3fa4236eb1603a86fb'
                         key: {
@@ -3710,6 +3965,15 @@ declare global {
                         key: {
                             name: 'x_1980074_enterpri_incident'
                             element: 'urgency'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'ad4445c2f39c465b924ad1e3ddaab10f'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
+                            value: '3'
                         }
                     },
                     {
@@ -3985,6 +4249,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: 'bfbfd618729e4a6a931a21fcb902f57b'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
+                            value: '2'
+                        }
+                    },
+                    {
                         table: 'sys_choice_set'
                         id: 'c0aa2e738a414b7d90d6c056a78a83d8'
                         key: {
@@ -4205,6 +4478,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'cbf7cc5e234a4ce1b00eac57857d3db6'
+                        key: {
+                            name: 'x_1980074_enterpri_incident'
+                            element: 'state'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: 'cc33879b028741f98d53af9450ccffa3'
                         key: {
@@ -4246,6 +4527,23 @@ declare global {
                             name: 'x_1980074_enterpri_notif'
                             element: 'channel'
                             value: 'email'
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: 'ce5237b62f014495b5d55096980d1441'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'cfb466a08cb945a88790300f6a4e507f'
+                        key: {
+                            name: 'x_1980074_enterpri_svc_req'
+                            element: 'state'
+                            value: '1'
                         }
                     },
                     {
@@ -4573,6 +4871,15 @@ declare global {
                     },
                     {
                         table: 'sys_documentation'
+                        id: 'dbd8cfe0b780463ab07e5a2f81ce029f'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
                         id: 'dc3ab940c3344af98ec4eefe49a9d1fd'
                         key: {
                             name: 'x_1980074_enterpri_incident'
@@ -4657,6 +4964,15 @@ declare global {
                         key: {
                             model: 'd70796fdc2e1405ab8421428566bfc59'
                             element: 'table_name'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'e0f220992ef949daad8882bad1f48be7'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
+                            value: '8'
                         }
                     },
                     {
@@ -4749,6 +5065,15 @@ declare global {
                             name: 'x_1980074_enterpri_employee'
                             element: 'status'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'e51b6ef8c220469a80228da750b7ca63'
+                        key: {
+                            name: 'x_1980074_enterpri_change'
+                            element: 'state'
+                            value: '4'
                         }
                     },
                     {
@@ -5025,6 +5350,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: 'f89096b810004b1f8e471ad49f1ae2f7'
+                        key: {
+                            name: 'x_1980074_enterpri_incident'
+                            element: 'state'
+                            value: '6'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: 'f8b8a57ebd10425eb489298ffffbaa1a'
                         key: {
@@ -5135,6 +5469,15 @@ declare global {
                             name: 'x_1980074_enterpri_sla'
                             element: 'NULL'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'ffc2d55e36b14e4782df60f2909a6019'
+                        key: {
+                            name: 'x_1980074_enterpri_problem'
+                            element: 'state'
+                            value: '4'
                         }
                     },
                     {

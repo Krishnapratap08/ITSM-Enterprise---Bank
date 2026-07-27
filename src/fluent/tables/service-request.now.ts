@@ -12,6 +12,20 @@ export const x_1980074_enterpri_svc_req = Table({
         number: 1000,
     },
     schema: {
+        // Overrides the generic states inherited from `task` — CatalogFulfillment
+        // (state='2' in progress, state='6'/'7' complete) assumes these values.
+        state: ChoiceColumn({
+            label: 'State',
+            choices: {
+                '1': 'New',
+                '2': 'In Progress',
+                '3': 'On Hold',
+                '6': 'Resolved',
+                '7': 'Closed',
+                '8': 'Canceled',
+            },
+            default: '1',
+        }),
         catalog_item: ReferenceColumn({ label: 'Catalog Item', referenceTable: 'x_1980074_enterpri_cat_item' }),
         requested_for: ReferenceColumn({ label: 'Requested For', referenceTable: 'sys_user' }),
         quantity: IntegerColumn({ label: 'Quantity', default: 1 }),
